@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<style>html{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>html{color-scheme:light;-webkit-text-size-adjust:100%;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Kdo vyhrál ve vaší obci</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Interaktivní mapa vítězů voleb do Poslanecké sněmovny 2025 ve všech obcích České republiky.">
@@ -124,12 +124,44 @@ button.reset:hover { border-color: var(--muted); }
 .city span{position:absolute;left:6px;top:-9px;white-space:nowrap;font-size:12px;font-weight:600;color:var(--fg);text-shadow:0 0 2px var(--panel),0 0 2px var(--panel),0 0 3px var(--panel),0 0 4px var(--panel)}
 .leaflet-tooltip{position:absolute;padding:4px 8px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:5px;white-space:nowrap;pointer-events:none;font-size:12.5px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 
+.sheet { display: flex; flex-direction: column; gap: 18px; flex: 1; }
+.tap-hint, .eyebrow .short { display: none; }
+
+/* Phones: compact header on top, map in the middle, a scrollable results sheet at the bottom */
 @media (max-width: 760px) {
-  body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; overflow: hidden; }
-  aside { border-right: 0; border-bottom: 1px solid var(--line); max-height: 46vh; padding-block: 14px 12px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); gap: 14px; }
-  h1 { font-size: 22px; }
-  .source { margin-top: 0; }
+  body { display: flex; flex-direction: column; font-size: 13.5px; }
+  aside { display: contents; }
+  header, .sheet {
+    background: var(--panel);
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  header { order: 1; padding-block: 10px 10px; border-bottom: 1px solid var(--line); }
+  #map { order: 2; flex: 1; height: auto; min-height: 0; }
+  .sheet { order: 3; flex: 0 0 40%; overflow-y: auto; overscroll-behavior: contain; padding-block: 12px 14px; border-top: 1px solid var(--line); gap: 14px; }
+  .eyebrow { font-size: 10.5px; }
+  .eyebrow .long { display: none; } .eyebrow .short { display: inline; }
+  h1 { font-size: 21px; margin-top: 2px; }
+  .lede { font-size: 12.5px; margin-top: 4px; line-height: 1.4; }
+  .lede .tie-note { display: none; }
+  .tap-hint { display: block; margin: 0; font-size: 13px; font-weight: 600; }
+  .sheet.has-sel .tap-hint { display: none; }
+  .card { order: -1; padding: 12px; gap: 8px; }
+  .card.is-total { display: none; }
+  .card h3 { font-size: 18px; }
+  .stats { gap: 14px; }
+  .bar { grid-template-columns: 70px 1fr 46px; }
+  h2 { margin-bottom: 4px; }
+  .legend-row { padding: 1px 0; }
+  .legend-row .sw { height: 12px; }
+  .legend-extra { margin-top: 6px; font-size: 12px; }
+  .legend-note { display: none; }
+  .source { margin-top: 0; padding-top: 10px; font-size: 11px; }
+  .leaflet-control-attribution { font-size: 9px; line-height: 1.35; }
+  .leaflet-left .leaflet-control { margin-left: max(10px, env(safe-area-inset-left, 0px)); }
+  .leaflet-top .leaflet-control { margin-top: 10px; }
+  .city span { font-size: 11px; }
 }
+@media (hover: none) { .leaflet-container:focus-visible { outline: none; } }
 @media (prefers-reduced-motion: reduce) { .leaflet-zoom-anim .leaflet-zoom-animated { transition: none; } }
 </style>
 </head>
@@ -138,10 +170,13 @@ button.reset:hover { border-color: var(--muted); }
 
 <aside>
   <header>
-    <div class="eyebrow">Volby do Poslanecké sněmovny · 3.–4. října 2025</div>
+    <div class="eyebrow"><span class="long">Volby do Poslanecké sněmovny · 3.–4. října 2025</span><span class="short">Sněmovní volby · 3.–4. 10. 2025</span></div>
     <h1>Kdo vyhrál ve vaší obci</h1>
     <p class="lede" id="lede">Načítám výsledky…</p>
   </header>
+
+  <div class="sheet" id="sheet">
+  <p class="tap-hint">Klepněte na obec a uvidíte její výsledky.</p>
 
   <section aria-labelledby="leg-h">
     <h2 id="leg-h">Vítěz v obci</h2>
@@ -151,7 +186,7 @@ button.reset:hover { border-color: var(--muted); }
       <span><i style="background:var(--tie)"></i>Remíza</span>
       <span><i style="background:var(--nodata)"></i>Vojenský újezd (nevolilo se)</span>
     </div>
-    <p class="hint" style="margin:8px 0 0">Sytost barvy ukazuje, kolik procent platných hlasů vítěz v obci získal.</p>
+    <p class="hint legend-note" style="margin:8px 0 0">Sytost barvy ukazuje, kolik procent platných hlasů vítěz v obci získal.</p>
   </section>
 
   <section class="card" id="card" aria-live="polite"></section>
@@ -159,6 +194,7 @@ button.reset:hover { border-color: var(--muted); }
   <footer class="source">
     Data: <a href="https://www.volby.cz/opendata/ps2025/ps2025_opendata.htm" target="_blank" rel="noopener">ČSÚ, volby.cz</a> (výsledky po okrscích sečtené za obce; Praha, Brno, Ostrava, Plzeň a další statutární města jako celek). Hranice obcí: <a href="https://vdp.cuzk.gov.cz/" target="_blank" rel="noopener">ČÚZK, RÚIAN</a>, generalizované. Celostátní čísla zahrnují hlasy ze zahraničí.
   </footer>
+  </div>
 </aside>
 
 <div id="map"><div class="loading" id="loading">Kreslím 6 258 obcí…</div></div>
@@ -207,7 +243,7 @@ button.reset:hover { border-color: var(--muted); }
   const list = w.length > 1 ? `${w.slice(0, -1).join(', ')} a ${w[w.length - 1]}` : w[0];
   document.getElementById('lede').innerHTML =
     `${String(voted)[0] === "7" ? "Ze" : "Z"} ${nf.format(voted)} obcí vyhrálo ${list}. ` +
-    `${ties ? `${prep(ties) === 've' ? 'Ve' : 'V'} <span class="num">${ties}</span> obcích skončily první dvě strany nerozhodně.` : ''}`;
+    `${ties ? `<span class="tie-note">${prep(ties) === 've' ? 'Ve' : 'V'} <span class="num">${ties}</span> obcích skončily první dvě strany nerozhodně.</span>` : ''}`;
 
   // legend
   document.getElementById('legend').innerHTML = winners.map(i =>
@@ -217,9 +253,13 @@ button.reset:hover { border-color: var(--muted); }
 
   // info card
   const card = document.getElementById('card');
+  const sheet = document.getElementById('sheet');
+  const touch = matchMedia('(hover: none)').matches;
   function renderCard(o, pinned) {
     const turnout = o.obal / o.vol;
     const isTotal = o === total;
+    card.classList.toggle('is-total', isTotal);
+    sheet.classList.toggle('has-sel', !isTotal);
     if (!o.votes) {
       card.innerHTML = `<div class="card-top"><div><h3>${o.name}</h3><div class="where">vojenský újezd</div></div>${pinned ? '<button class="reset" id="reset">Celá ČR</button>' : ''}</div>
         <p class="hint" style="margin:0">Ve vojenském újezdu se nevolí, nemá volební okrsek.</p>`;
@@ -250,11 +290,16 @@ button.reset:hover { border-color: var(--muted); }
 
   // ---------- map ----------
   const map = L.map('map', {
-    zoomSnap: 0.25, minZoom: 6.5, maxZoom: 13, preferCanvas: true,
-    maxBounds: [[47.9, 11.2], [51.7, 19.7]], attributionControl: true
+    zoomSnap: 0.25, minZoom: 4, maxZoom: 13, preferCanvas: true,
+    maxBounds: [[47.4, 10.6], [52.2, 20.4]], maxBoundsViscosity: 0.8, attributionControl: true
   });
   map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
-  map.fitBounds([[48.55, 12.09], [51.06, 18.86]], { padding: [10, 10] });
+  const CZ = [[48.55, 12.09], [51.06, 18.86]];
+  const fitCZ = () => { map.setMinZoom(4); map.fitBounds(CZ, { padding: [8, 8] }); map.setMinZoom(Math.min(6.5, map.getZoom() - 0.25)); };
+  fitCZ();
+  if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize({ pan: false })).observe(document.getElementById('map'));
+  let lastW = innerWidth;
+  addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 80) { lastW = innerWidth; map.invalidateSize(); fitCZ(); } });
 
   const isDark = () => css('color-scheme') === 'dark' || document.documentElement.matches('[data-theme="dark"]');
   let tilesBase;
@@ -294,11 +339,13 @@ button.reset:hover { border-color: var(--muted); }
   for (const o of obce) {
     const lyr = L.polygon(o.geo.map(poly => poly.map(decode)), styleOf(o));
     lyr.obec = o; o.layer = lyr;
-    lyr.bindTooltip(() => o.votes
-      ? `<b>${o.name}</b> · ${o.tie ? 'remíza' : `${P[o.win].label} ${pf.format(100 * o.share)} %`}`
-      : `<b>${o.name}</b> · vojenský újezd`, { sticky: true, direction: 'top', offset: [0, -8], opacity: 1 });
-    lyr.on('mouseover', () => hover(o));
-    lyr.on('mouseout', () => hover(null));
+    if (!touch) {
+      lyr.bindTooltip(() => o.votes
+        ? `<b>${o.name}</b> · ${o.tie ? 'remíza' : `${P[o.win].label} ${pf.format(100 * o.share)} %`}`
+        : `<b>${o.name}</b> · vojenský újezd`, { sticky: true, direction: 'top', offset: [0, -8], opacity: 1 });
+      lyr.on('mouseover', () => hover(o));
+      lyr.on('mouseout', () => hover(null));
+    }
     lyr.on('click', e => { L.DomEvent.stopPropagation(e); select(o); });
     layers.push(lyr);
   }
@@ -324,7 +371,7 @@ button.reset:hover { border-color: var(--muted); }
   function select(o) {
     if (selected && selected !== o) outline(selected, false);
     selected = o;
-    if (o) { outline(o, true); renderCard(o, true); } else renderCard(total, false);
+    if (o) { outline(o, true); renderCard(o, true); sheet.scrollTop = 0; } else renderCard(total, false);
   }
   map.on('click', () => select(null));
   document.addEventListener('keydown', e => { if (e.key === 'Escape') select(null); });

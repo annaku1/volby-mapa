@@ -1,12 +1,14 @@
 # Kdo vyhrál ve vaší obci
 
+### 👉 [Otevřít mapu: annaku1.github.io/volby-mapa](https://annaku1.github.io/volby-mapa/)
+
 Interaktivní mapa vítězů voleb do Poslanecké sněmovny Parlamentu ČR (3.–4. října 2025) ve všech 6 254 obcích České republiky.
 
 - Barva obce = strana, která v obci získala nejvíce platných hlasů.
 - Sytost barvy = podíl hlasů vítěze (méně než 30 %, 30–40 %, 40–50 %, více než 50 %).
 - Po najetí myší (nebo klepnutí) se v panelu zobrazí výsledky obce: počet voličů, účast a sedm nejsilnějších stran.
 
-Mapu otevřete souborem `index.html` (potřebuje připojení k internetu kvůli knihovně Leaflet a mapovému podkladu).
+Mapa funguje na počítači i na mobilu. Lokálně ji otevřete souborem `index.html` (potřebuje připojení k internetu kvůli knihovně Leaflet a mapovému podkladu).
 
 ## Data
 
